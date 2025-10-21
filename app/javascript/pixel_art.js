@@ -165,6 +165,7 @@ class PixelArtUploader {
 
   /**
    * Pixelates the image based on the given pixel size
+   * Enhanced to preserve line art and borders in drawn images
    * @param {number} pixelSize - The size of each pixel block
    */
   pixelate(pixelSize) {
@@ -203,26 +204,82 @@ class PixelArtUploader {
         const endX = Math.min(startX + pixelSize, width);
         const endY = Math.min(startY + pixelSize, height);
 
-        // Calculate the average color for this block
-        let r = 0, g = 0, b = 0, a = 0;
-        let pixelCount = 0;
+        // Analyze the block to detect edges and line art
+        const blockColors = [];
+        let minBrightness = 255;
+        let maxBrightness = 0;
+        let totalBrightness = 0;
 
         for (let y = startY; y < endY; y++) {
           for (let x = startX; x < endX; x++) {
             const index = (y * width + x) * 4;
-            r += pixels[index];
-            g += pixels[index + 1];
-            b += pixels[index + 2];
-            a += pixels[index + 3];
-            pixelCount++;
+            const r = pixels[index];
+            const g = pixels[index + 1];
+            const b = pixels[index + 2];
+            const a = pixels[index + 3];
+
+            // Calculate brightness (perceived luminance)
+            const brightness = (0.299 * r + 0.587 * g + 0.114 * b);
+
+            blockColors.push({ r, g, b, a, brightness });
+            minBrightness = Math.min(minBrightness, brightness);
+            maxBrightness = Math.max(maxBrightness, brightness);
+            totalBrightness += brightness;
           }
         }
 
-        // Calculate average
-        r = Math.round(r / pixelCount);
-        g = Math.round(g / pixelCount);
-        b = Math.round(b / pixelCount);
-        a = Math.round(a / pixelCount);
+        const pixelCount = blockColors.length;
+        const avgBrightness = totalBrightness / pixelCount;
+        const brightnessRange = maxBrightness - minBrightness;
+
+        // Detect if this block contains an edge/border (high contrast)
+        // Threshold: if brightness varies by more than 50, it's likely an edge
+        const hasEdge = brightnessRange > 50;
+
+        // Calculate weighted average color
+        let r = 0, g = 0, b = 0, a = 0;
+        let totalWeight = 0;
+
+        for (const color of blockColors) {
+          let weight = 1;
+
+          if (hasEdge) {
+            // In edge blocks, strongly favor darker pixels (line art)
+            // Darker pixels get exponentially more weight
+            const darknessFactor = 1 - (color.brightness / 255);
+            weight = 1 + (darknessFactor * darknessFactor * 4);
+
+            // If pixel is significantly darker than average, boost even more
+            if (color.brightness < avgBrightness - 20) {
+              weight *= 2;
+            }
+          } else {
+            // In uniform blocks, slightly favor darker pixels for subtle edge preservation
+            const darknessFactor = 1 - (color.brightness / 255);
+            weight = 1 + (darknessFactor * 0.5);
+          }
+
+          r += color.r * weight;
+          g += color.g * weight;
+          b += color.b * weight;
+          a += color.a * weight;
+          totalWeight += weight;
+        }
+
+        // Calculate weighted average
+        r = Math.round(r / totalWeight);
+        g = Math.round(g / totalWeight);
+        b = Math.round(b / totalWeight);
+        a = Math.round(a / totalWeight);
+
+        // Optional: Enhance contrast for edge blocks
+        if (hasEdge) {
+          // Darken the result slightly to make lines more prominent
+          const contrastFactor = 0.9;
+          r = Math.round(r * contrastFactor);
+          g = Math.round(g * contrastFactor);
+          b = Math.round(b * contrastFactor);
+        }
 
         // Draw the pixelated block
         targetCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a / 255})`;
