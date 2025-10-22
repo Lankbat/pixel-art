@@ -24,6 +24,24 @@
   </head>
 
   <body>
+    <nav class="global-nav">
+      <% if logged_in? %>
+        <div class="user-dropdown">
+          <button class="user-button" id="userButton">
+            <%= current_user.username %>
+            <svg class="dropdown-arrow" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          <div class="dropdown-menu" id="dropdownMenu">
+            <%= link_to "My Art", "#", class: "dropdown-item" %>
+            <%= link_to "Sign Out", logout_path, class: "dropdown-item", data: { turbo_method: :delete } %>
+          </div>
+        </div>
+      <% else %>
+        <%= link_to "Log In", login_path, class: "btn btn-login-global" %>
+      <% end %>
+    </nav>
     <%= yield %>
   </body>
 </html>

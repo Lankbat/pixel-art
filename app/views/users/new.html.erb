@@ -1,33 +1,42 @@
-<h1>Sign Up</h1>
-
-<%= form_with model: @user, url: signup_path do |f| %>
-  <% if @user.errors.any? %>
-    <div id="error_explanation">
-      <h2><%= pluralize(@user.errors.count, "error") %> prohibited this account from being saved:</h2>
-      <ul>
-        <% @user.errors.full_messages.each do |message| %>
-          <li><%= message %></li>
-        <% end %>
-      </ul>
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>Create Account</h1>
+      <p>Sign up to get started</p>
     </div>
-  <% end %>
 
-  <div>
-    <%= f.label :username %>
-    <%= f.text_field :username, required: true %>
+    <%= form_with model: @user, url: signup_path, class: "auth-form" do |f| %>
+      <% if @user.errors.any? %>
+        <div class="error-messages">
+          <h3><%= pluralize(@user.errors.count, "error") %> prevented your account from being created:</h3>
+          <ul>
+            <% @user.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <div class="form-group">
+        <%= f.label :username, "Username" %>
+        <%= f.text_field :username, required: true, class: "form-input", placeholder: "Choose a username" %>
+      </div>
+
+      <div class="form-group">
+        <%= f.label :password, "Password" %>
+        <%= f.password_field :password, required: true, class: "form-input", placeholder: "Create a password" %>
+      </div>
+
+      <div class="form-group">
+        <%= f.label :password_confirmation, "Confirm Password" %>
+        <%= f.password_field :password_confirmation, required: true, class: "form-input", placeholder: "Confirm your password" %>
+      </div>
+
+      <%= f.submit "Sign Up", class: "btn btn-primary btn-full" %>
+    <% end %>
+
+    <div class="auth-footer">
+      <p>Already have an account? <%= link_to "Log in", login_path, class: "auth-link" %></p>
+    </div>
   </div>
-
-  <div>
-    <%= f.label :password %>
-    <%= f.password_field :password, required: true %>
-  </div>
-
-  <div>
-    <%= f.label :password_confirmation, "Confirm Password" %>
-    <%= f.password_field :password_confirmation, required: true %>
-  </div>
-
-  <%= f.submit "Sign Up" %>
-<% end %>
-
-<p>Already have an account? <%= link_to "Log in", login_path %></p>
+</div>
