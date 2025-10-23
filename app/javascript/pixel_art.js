@@ -61,6 +61,20 @@ class PixelArtUploader {
       this.pixelate(pixelSize);
     });
 
+    // Download button
+    if (this.elements.downloadButton) {
+      this.elements.downloadButton.addEventListener('click', () => {
+        this.downloadImage();
+      });
+    }
+
+    // Save to account button
+    if (this.elements.saveToAccountButton) {
+      this.elements.saveToAccountButton.addEventListener('click', () => {
+        this.saveToAccount();
+      });
+    }
+
     // Reset button
     this.elements.resetButton.addEventListener('click', () => {
       this.reset();
@@ -288,6 +302,104 @@ class PixelArtUploader {
     }
   }
 
+  /**
+   * Download the pixelated image to the user's computer
+   */
+  downloadImage() {
+    if (!this.currentImage) {
+      alert('No image to download');
+      return;
+    }
+
+    const canvas = this.elements.pixelatedCanvas;
+    const pixelSize = this.elements.pixelSizeValue.textContent;
+
+    // Convert canvas to blob
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        alert('Failed to create image');
+        return;
+      }
+
+      // Create download link
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5);
+      link.download = `pixelart-${pixelSize}px-${timestamp}.png`;
+      link.href = url;
+
+      // Trigger download
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      // Clean up
+      URL.revokeObjectURL(url);
+    }, 'image/png');
+  }
+
+  /**
+   * Save the pixelated image to the user's account
+   */
+  async saveToAccount() {
+    if (!this.currentImage) {
+      alert('No image to save');
+      return;
+    }
+
+    const canvas = this.elements.pixelatedCanvas;
+    const pixelSize = this.elements.pixelSizeValue.textContent;
+
+    // Show loading state
+    const saveButton = this.elements.saveToAccountButton;
+    const originalText = saveButton.innerHTML;
+    saveButton.disabled = true;
+    saveButton.innerHTML = '<span>Saving...</span>';
+
+    try {
+      // Convert canvas to blob
+      const blob = await new Promise((resolve) => {
+        canvas.toBlob(resolve, 'image/png');
+      });
+
+      if (!blob) {
+        throw new Error('Failed to create image');
+      }
+
+      // Create form data
+      const formData = new FormData();
+      formData.append('pixel_art[image]', blob, `pixelart-${pixelSize}px.png`);
+      formData.append('pixel_art[pixel_size]', pixelSize);
+
+      // Get CSRF token
+      const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+      // Send to server
+      const response = await fetch('/pixel_arts', {
+        method: 'POST',
+        headers: {
+          'X-CSRF-Token': csrfToken
+        },
+        body: formData
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to save image');
+      }
+
+      const data = await response.json();
+      alert('Image saved to your account!');
+
+    } catch (error) {
+      console.error('Error saving image:', error);
+      alert('Failed to save image. Please try again.');
+    } finally {
+      // Restore button state
+      saveButton.disabled = false;
+      saveButton.innerHTML = originalText;
+    }
+  }
+
   reset() {
     this.currentImage = null;
     this.elements.imageInput.value = '';
@@ -321,6 +433,8 @@ document.addEventListener('turbo:load', () => {
   const pixelatedCanvas = document.getElementById('pixelatedCanvas');
   const pixelSlider = document.getElementById('pixelSlider');
   const pixelSizeValue = document.getElementById('pixelSizeValue');
+  const downloadButton = document.getElementById('downloadButton');
+  const saveToAccountButton = document.getElementById('saveToAccountButton');
   const resetButton = document.getElementById('resetButton');
 
   if (imageInput && uploadArea && previewSection && originalCanvas &&
@@ -333,6 +447,8 @@ document.addEventListener('turbo:load', () => {
       pixelatedCanvas,
       pixelSlider,
       pixelSizeValue,
+      downloadButton,
+      saveToAccountButton,
       resetButton
     });
   }
