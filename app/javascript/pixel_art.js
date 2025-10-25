@@ -17,6 +17,7 @@ class PixelArtUploader {
   constructor(elements) {
     this.elements = elements;
     this.currentImage = null;
+    this.currentPalette = null; // Store selected palette colors
     this.init();
   }
 
@@ -78,6 +79,11 @@ class PixelArtUploader {
     // Reset button
     this.elements.resetButton.addEventListener('click', () => {
       this.reset();
+    });
+
+    // Listen for palette selection
+    window.addEventListener('paletteSelected', (event) => {
+      this.setPalette(event.detail.colors);
     });
   }
 
@@ -295,11 +301,87 @@ class PixelArtUploader {
           b = Math.round(b * contrastFactor);
         }
 
+        // Apply palette color if a palette is selected
+        if (this.currentPalette) {
+          const nearestColor = this.findNearestPaletteColor(r, g, b);
+          r = nearestColor.r;
+          g = nearestColor.g;
+          b = nearestColor.b;
+        }
+
         // Draw the pixelated block
         targetCtx.fillStyle = `rgba(${r}, ${g}, ${b}, ${a / 255})`;
         targetCtx.fillRect(startX, startY, endX - startX, endY - startY);
       }
     }
+  }
+
+  /**
+   * Set the current palette and re-pixelate the image
+   * @param {string[]} colors - Array of hex color codes (e.g., ['#FF5733', '#C70039'])
+   */
+  setPalette(colors) {
+    if (!colors || colors.length === 0) {
+      this.currentPalette = null;
+    } else {
+      // Convert hex colors to RGB for faster lookup
+      this.currentPalette = colors.map(hex => this.hexToRgb(hex));
+    }
+
+    // Re-pixelate with the new palette
+    if (this.currentImage) {
+      const pixelSize = parseInt(this.elements.pixelSlider.value, 10);
+      this.pixelate(pixelSize);
+    }
+  }
+
+  /**
+   * Convert hex color to RGB
+   * @param {string} hex - Hex color code (e.g., '#FF5733' or 'FF5733')
+   * @returns {{r: number, g: number, b: number}}
+   */
+  hexToRgb(hex) {
+    // Remove # if present
+    hex = hex.replace('#', '');
+
+    // Handle 3-digit hex codes
+    if (hex.length === 3) {
+      hex = hex.split('').map(c => c + c).join('');
+    }
+
+    const r = parseInt(hex.substring(0, 2), 16);
+    const g = parseInt(hex.substring(2, 4), 16);
+    const b = parseInt(hex.substring(4, 6), 16);
+
+    return { r, g, b };
+  }
+
+  /**
+   * Find the nearest color in the palette using Euclidean distance
+   * @param {number} r - Red component (0-255)
+   * @param {number} g - Green component (0-255)
+   * @param {number} b - Blue component (0-255)
+   * @returns {{r: number, g: number, b: number}}
+   */
+  findNearestPaletteColor(r, g, b) {
+    let nearestColor = this.currentPalette[0];
+    let minDistance = Infinity;
+
+    for (const color of this.currentPalette) {
+      // Calculate Euclidean distance in RGB space
+      const distance = Math.sqrt(
+        Math.pow(r - color.r, 2) +
+        Math.pow(g - color.g, 2) +
+        Math.pow(b - color.b, 2)
+      );
+
+      if (distance < minDistance) {
+        minDistance = distance;
+        nearestColor = color;
+      }
+    }
+
+    return nearestColor;
   }
 
   /**

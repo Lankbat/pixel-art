@@ -8,6 +8,9 @@ Rails.application.routes.draw do
 
   delete "logout", to: "sessions#destroy"
 
+  # Palette routes
+  resources :palettes, only: [ :index, :create, :destroy ]
+
   # Pixel art routes
   resources :pixel_arts, only: [ :index, :create, :destroy ]
 
