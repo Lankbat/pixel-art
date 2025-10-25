@@ -63,15 +63,12 @@ class PaletteManager {
   renderPaletteList(container) {
     let html = '';
 
-    // Add "Clear Palette" button if a palette is active
+    // Add "Clear Palette" option if a palette is active
     if (this.currentPalette) {
       html += `
-        <div class="palette-item palette-clear-item">
+        <div class="palette-item palette-clear-item" role="button" tabindex="0" title="Clear palette and use original colors">
           <div class="palette-info">
             <div class="palette-name">No Palette (Original Colors)</div>
-          </div>
-          <div class="palette-actions">
-            <button class="palette-clear-btn">Clear</button>
           </div>
         </div>
       `;
@@ -80,10 +77,16 @@ class PaletteManager {
     if (this.palettes.length === 0) {
       container.innerHTML = html + '<p class="palette-empty">No palettes yet. Add one to get started!</p>';
 
-      // Add clear button listener if present
-      const clearBtn = container.querySelector('.palette-clear-btn');
-      if (clearBtn) {
-        clearBtn.addEventListener('click', () => this.clearPalette());
+      // Add clear item listener if present
+      const clearItem = container.querySelector('.palette-clear-item');
+      if (clearItem) {
+        clearItem.addEventListener('click', () => this.clearPalette());
+        clearItem.addEventListener('keypress', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            this.clearPalette();
+          }
+        });
       }
       return;
     }
@@ -92,10 +95,15 @@ class PaletteManager {
       const isActive = this.currentPalette && this.currentPalette.id === palette.id;
       return `
         <div class="palette-item ${isActive ? 'palette-item-active' : ''}" data-palette-id="${palette.id}">
+          <button class="palette-select-btn" data-palette-id="${palette.id}" title="${isActive ? 'Active palette' : 'Use this palette'}">
+            ${isActive ? '✓' : '○'}
+          </button>
+          <button class="palette-delete-btn" data-palette-id="${palette.id}" title="Delete palette">
+            ×
+          </button>
           <div class="palette-info">
             <div class="palette-name">
               ${this.escapeHtml(palette.name)}
-              ${isActive ? '<span class="palette-active-badge">Active</span>' : ''}
             </div>
             <div class="palette-colors">
               ${palette.colors.slice(0, 5).map(color =>
@@ -104,10 +112,6 @@ class PaletteManager {
               ${palette.colors.length > 5 ? `<span class="palette-color-more">+${palette.colors.length - 5}</span>` : ''}
             </div>
           </div>
-          <div class="palette-actions">
-            <button class="palette-select-btn" data-palette-id="${palette.id}">${isActive ? 'Active' : 'Use'}</button>
-            <button class="palette-delete-btn" data-palette-id="${palette.id}">×</button>
-          </div>
         </div>
       `;
     }).join('');
@@ -115,13 +119,20 @@ class PaletteManager {
     container.innerHTML = html;
 
     // Attach event listeners
-    const clearBtn = container.querySelector('.palette-clear-btn');
-    if (clearBtn) {
-      clearBtn.addEventListener('click', () => this.clearPalette());
+    const clearItem = container.querySelector('.palette-clear-item');
+    if (clearItem) {
+      clearItem.addEventListener('click', () => this.clearPalette());
+      clearItem.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          this.clearPalette();
+        }
+      });
     }
 
     container.querySelectorAll('.palette-select-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
+        e.stopPropagation(); // Prevent triggering parent palette-item click
         const paletteId = parseInt(e.target.dataset.paletteId);
         this.selectPalette(paletteId);
       });
@@ -129,6 +140,7 @@ class PaletteManager {
 
     container.querySelectorAll('.palette-delete-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
+        e.stopPropagation(); // Prevent triggering parent palette-item click
         const paletteId = parseInt(e.target.dataset.paletteId);
         this.deletePalette(paletteId);
       });

@@ -148,8 +148,8 @@ class PixelArtUploader {
     }
 
     // Calculate canvas dimensions while maintaining aspect ratio
-    const maxWidth = 800;
-    const maxHeight = 600;
+    const maxWidth = 1200;
+    const maxHeight = 900;
     let width = img.width;
     let height = img.height;
 
